@@ -17,8 +17,8 @@ def register(username, password):
     salt = os.urandom(16)
     c = Cred()
     c.username = username
-    c.salt     = salt.encode('hex')                          # 存 hex 字符串
-    c.password = pbkdf2.PBKDF2(password, salt).hexread(32)   # 存 hex 散列
+    c.salt     = salt.encode('hex')
+    c.password = pbkdf2.PBKDF2(password, salt).hexread(32)
     db.add(c); db.commit()
     return newtoken(db, c)
 
@@ -27,7 +27,7 @@ def login(username, password):
     c = db.query(Cred).get(username)
     if not c:
         return None
-    salt = c.salt.decode('hex')                              # 用注册时的盐
+    salt = c.salt.decode('hex')
     h = pbkdf2.PBKDF2(password, salt).hexread(32)
     if h == c.password:
         return newtoken(db, c)

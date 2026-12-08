@@ -34,7 +34,7 @@ class User(object):
             p.username = username
             persondb.add(p)
             persondb.commit()
-            bank.create_account(username)      ← 给初始 10 zoobars
+            bank.create_account(username)
             return self.loginCookie(username, token)
         return None
 
