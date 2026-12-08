@@ -98,7 +98,7 @@ int main(int argc, char **argv)
 /* launch a service */
 pid_t launch_svc(CONF *conf, const char *name)
 {
-    int fds[2], i;
+    int fds[2];
     pid_t pid;
     char *cmd, *args, *argv[32] = {0}, **ap, *dir;
     char *groups;
@@ -144,11 +144,14 @@ pid_t launch_svc(CONF *conf, const char *name)
                     break;
     }
 
-    long uid = -1, gid = -1;
     int have_uid = NCONF_get_number_e(conf, name, "uid", &uid);
     int have_gid = NCONF_get_number_e(conf, name, "gid", &gid);
-    char *groups = NCONF_get_string(conf, name, "extra_gids");
-    char *dir    = NCONF_get_string(conf, name, "dir");
+    groups = NCONF_get_string(conf, name, "extra_gids");
+    dir    = NCONF_get_string(conf, name, "dir");
+
+    ngids = 0;
+    if (groups)
+        CONF_parse_list(groups, ',', 1, &group_parse_cb, NULL);
 
     if (groups) {
         ngids = 0;
