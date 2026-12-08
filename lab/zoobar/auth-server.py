@@ -1,15 +1,15 @@
 #!/usr/bin/python
-
-import rpclib
-import sys
-import auth
+import rpclib, sys
 from debug import *
+import auth
 
 class AuthRpcServer(rpclib.RpcServer):
-    ## Fill in RPC methods here.
-    pass
+    def rpc_login(self, username, password):
+        return auth.login(username, password)
+    def rpc_register(self, username, password):
+        return auth.register(username, password)
+    def rpc_check_token(self, username, token):
+        return auth.check_token(username, token)
 
 (_, dummy_zookld_fd, sockpath) = sys.argv
-
-s = AuthRpcServer()
-s.run_sockpath_fork(sockpath)
+AuthRpcServer().run_sockpath_fork(sockpath)

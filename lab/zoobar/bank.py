@@ -1,40 +1,43 @@
 from zoodb import *
 from debug import *
-
 import time
 
+def create_account(username):
+    db = bank_setup()
+    if db.query(Bank).get(username):
+        return
+    b = Bank()
+    b.username = username
+    db.add(b); db.commit()
+
 def transfer(sender, recipient, zoobars):
-    persondb = person_setup()
-    senderp = persondb.query(Person).get(sender)
-    recipientp = persondb.query(Person).get(recipient)
+    db = bank_setup()
+    s = db.query(Bank).get(sender)
+    r = db.query(Bank).get(recipient)
+    if not s or not r:
+        raise ValueError("no such account")
+    if zoobars <= 0:
+        raise ValueError("bad amount")
+    if s.zoobars - zoobars < 0:
+        raise ValueError("insufficient balance")
+    s.zoobars -= zoobars
+    r.zoobars += zoobars
+    db.commit()
 
-    sender_balance = senderp.zoobars - zoobars
-    recipient_balance = recipientp.zoobars + zoobars
-
-    if sender_balance < 0 or recipient_balance < 0:
-        raise ValueError()
-
-    senderp.zoobars = sender_balance
-    recipientp.zoobars = recipient_balance
-    persondb.commit()
-
-    transfer = Transfer()
-    transfer.sender = sender
-    transfer.recipient = recipient
-    transfer.amount = zoobars
-    transfer.time = time.asctime()
-
-    transferdb = transfer_setup()
-    transferdb.add(transfer)
-    transferdb.commit()
+    tdb = transfer_setup()
+    t = Transfer()
+    t.sender = sender
+    t.recipient = recipient
+    t.amount = zoobars
+    t.time = time.asctime()
+    tdb.add(t); tdb.commit()
 
 def balance(username):
-    db = person_setup()
-    person = db.query(Person).get(username)
-    return person.zoobars
+    db = bank_setup()
+    b = db.query(Bank).get(username)
+    return b.zoobars if b else 0
 
 def get_log(username):
     db = transfer_setup()
-    return db.query(Transfer).filter(or_(Transfer.sender==username,
-                                         Transfer.recipient==username))
-
+    return db.query(Transfer).filter(
+        or_(Transfer.sender==username, Transfer.recipient==username)).all()

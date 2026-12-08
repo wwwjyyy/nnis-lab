@@ -3,7 +3,8 @@ from functools import wraps
 from debug import *
 from zoodb import *
 
-import auth
+import auth_client as auth
+import bank_client as bank
 import bank
 import random
 
@@ -28,9 +29,14 @@ class User(object):
     def addRegistration(self, username, password):
         token = auth.register(username, password)
         if token is not None:
+            persondb = person_setup()
+            p = Person()
+            p.username = username
+            persondb.add(p)
+            persondb.commit()
+            bank.create_account(username)      ← 给初始 10 zoobars
             return self.loginCookie(username, token)
-        else:
-            return None
+        return None
 
     def checkCookie(self, cookie):
         if not cookie:
