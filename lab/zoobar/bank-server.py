@@ -11,7 +11,9 @@ class BankRpcServer(rpclib.RpcServer):
     def rpc_balance(self, username):
         return bank.balance(username)
     def rpc_get_log(self, username):
-        return bank.get_log(username)
+        return [{'id': t.id, 'sender': t.sender, 'recipient': t.recipient,
+                'amount': t.amount, 'time': t.time}
+                for t in bank.get_log(username)]
 
 (_, dummy_zookld_fd, sockpath) = sys.argv
 BankRpcServer().run_sockpath_fork(sockpath)
