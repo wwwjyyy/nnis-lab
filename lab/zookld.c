@@ -144,30 +144,35 @@ pid_t launch_svc(CONF *conf, const char *name)
                     break;
     }
 
-    if (NCONF_get_number_e(conf, name, "uid", &uid))
-    {
-        /* change real, effective, and saved uid to uid */
-        warnx("setuid %ld", uid);
-    }
+    long uid = -1, gid = -1;
+    int have_uid = NCONF_get_number_e(conf, name, "uid", &uid);
+    int have_gid = NCONF_get_number_e(conf, name, "gid", &gid);
+    char *groups = NCONF_get_string(conf, name, "extra_gids");
+    char *dir    = NCONF_get_string(conf, name, "dir");
 
-    if (NCONF_get_number_e(conf, name, "gid", &gid))
-    {
-        /* change real, effective, and saved gid to gid */
-        warnx("setgid %ld", gid);
-    }
-
-    if ((groups = NCONF_get_string(conf, name, "extra_gids")))
-    {
+    if (groups) {
         ngids = 0;
         CONF_parse_list(groups, ',', 1, &group_parse_cb, NULL);
-        /* set the grouplist to gids */
-        for (i = 0; i < ngids; i++)
-            warnx("extra gid %d", gids[i]);
     }
 
-    if ((dir = NCONF_get_string(conf, name, "dir")))
-    {
-        /* chroot into dir */
+    if (dir) {
+        if (chroot(dir) < 0)
+            err(1, "chroot %s", dir);
+        if (chdir("/") < 0)
+            err(1, "chdir /");
+    }
+
+    if (setgroups(ngids, gids) < 0)
+        err(1, "setgroups");
+
+    if (have_gid) {
+        if (setresgid(gid, gid, gid) < 0)
+            err(1, "setresgid %ld", gid);
+    }
+
+    if (have_uid) {
+        if (setresuid(uid, uid, uid) < 0)
+            err(1, "setresuid %ld", uid);
     }
 
     signal(SIGCHLD, SIG_DFL);
