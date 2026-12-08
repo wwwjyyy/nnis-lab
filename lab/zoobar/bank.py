@@ -10,7 +10,7 @@ def create_account(username):
     b.username = username
     db.add(b); db.commit()
 
-def transfer(sender, recipient, zoobars):
+def transfer(sender, recipient, zoobars, token=None):
     db = bank_setup()
     s = db.query(Bank).get(sender)
     r = db.query(Bank).get(recipient)
