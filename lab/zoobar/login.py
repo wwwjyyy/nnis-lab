@@ -5,7 +5,6 @@ from zoodb import *
 
 import auth_client as auth
 import bank_client as bank
-import bank
 import random
 
 class User(object):
