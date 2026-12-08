@@ -7,7 +7,7 @@ import sandboxlib
 import urllib
 import hashlib
 import socket
-import bank
+import bank_client as bank
 import zoodb
 
 from debug import *
