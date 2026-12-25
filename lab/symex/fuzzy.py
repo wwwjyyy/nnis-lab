@@ -189,7 +189,13 @@ class sym_minus(sym_binop):
 
 ## Exercise 2: your code here.
 ## Implement AST nodes for division and multiplication.
+class sym_mul(sym_binop):
+  def _z3expr(self, printable):
+    return z3expr(self.a, printable) * z3expr(self.b, printable)
 
+class sym_div(sym_binop):
+  def _z3expr(self, printable):
+    return z3expr(self.a, printable) / z3expr(self.b, printable)
 ## String operations
 
 class sym_str(sym_ast):
@@ -482,6 +488,21 @@ class concolic_int(int):
 
   ## Exercise 2: your code here.
   ## Implement symbolic division and multiplication.
+  def __mul__(self, o):
+    res = self.__v * o
+    return concolic_int(sym_mul(ast(self), ast(o)), res)
+
+  def __rmul__(self, o):
+    res = o * self.__v
+    return concolic_int(sym_mul(ast(o), ast(self)), res)
+
+  def __div__(self, o):
+    res = self.__v / o
+    return concolic_int(sym_div(ast(self), ast(o)), res)
+
+  def __rdiv__(self, o):
+    res = o / self.__v
+    return concolic_int(sym_div(ast(o), ast(self)), res)
 
   def _sym_ast(self):
     return self.__sym
@@ -522,6 +543,13 @@ class concolic_str(str):
   ## Exercise 4: your code here.
   ## Implement symbolic versions of string length (override __len__)
   ## and contains (override __contains__).
+  def __len__(self):
+    return concolic_int(sym_length(ast(self)), len(self.__v))
+
+  def __contains__(self, o):
+    ov = o.__v if isinstance(o, concolic_str) else o
+    res = ov in self.__v
+    return concolic_bool(sym_contains(ast(self), ast(o)), res)
 
   def startswith(self, o):
     res = self.__v.startswith(o)
@@ -682,41 +710,44 @@ def concolic_test(testfunc, maxiter = 100, verbose = 0):
     ## the other way, and add it to the list of inputs to explore.
 
     ## Exercise 3: your code here.
-    ##
     ## Here's a possible plan of attack:
-    ##
     ## - Iterate over the set of branches in cur_path_constr.
-    ##
     ## - Compute an AST expression for the constraints necessary
     ##   to go the other way on that branch.  You can use existing
     ##   logical AST combinators like sym_not(), sym_and(), etc.
-    ##
     ##   Note that some of the AST combinators take separate positional
     ##   arguments. In Python, to unpack a list into separate positional
     ##   arguments, use the '*' operator documented at
     ##   https://docs.python.org/2/tutorial/controlflow.html#unpacking-argument-lists
-    ##
     ## - If this constraint is already in the "checked" set, skip
     ##   it (otherwise, add it to prevent further duplicates).
-    ##
     ## - Invoke Z3, along the lines of:
-    ##
     ##     (ok, model) = fork_and_check(constr)
-    ##
     ## - If Z3 was able to find example inputs that go the other
     ##   way on this branch, make a new input set containing the
     ##   values from Z3's model, and add it to the set of inputs
     ##   to consider:
-    ##
     ##     inputs.add(new_values, caller)
-    ##
     ##   where caller is the corresponding value from the list
     ##   of call sites (cur_path_constr_callers).
-    ##
     ##   Note that Z3 might not assign values to every variable,
     ##   such as if that variable turns out to be irrelevant to
     ##   the overall constraint, so be sure to preserve values
     ##   from the initial input (concrete_values).
+    for i in range(len(cur_path_constr)):
+      prefix = cur_path_constr[:i]
+      flipped = sym_not(cur_path_constr[i])
+      constr = sym_and(*(prefix + [flipped]))
+
+      if constr in checked:
+        continue
+      checked.add(constr)
+
+      (ok, model) = fork_and_check(constr)
+      if ok == z3.sat:
+        new_values = dict(concrete_values)
+        new_values.update(model)
+        inputs.add(new_values, cur_path_constr_callers[i]) 
 
   if verbose > 0:
     print 'Stopping after', iter, 'iterations'
